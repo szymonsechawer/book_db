@@ -13,18 +13,27 @@ const LANG_NAMES = {pl:"polski", pol:"polski", en:"angielski", eng:"angielski", 
   ja:"japoński", jpn:"japoński", sv:"szwedzki", swe:"szwedzki", nl:"niderlandzki", dut:"niderlandzki", pt:"portugalski", por:"portugalski"};
 function langName(code){ return LANG_NAMES[String(code||"").toLowerCase()] || String(code||""); }
 
-async function fetchJson(url, {timeout=12000}={}){
+async function fetchJson(url, {timeout=15000}={}){
   const ctl = new AbortController();
   const t = setTimeout(()=>ctl.abort(), timeout);
   try {
     const r = await fetch(url, {signal: ctl.signal});
-    if (!r.ok) throw new Error(`Błąd serwera (${r.status})`);
+    if (!r.ok) { const e = new Error(`Błąd serwera (${r.status})`); e.status = r.status; throw e; }
     return await r.json();
   } catch(e) {
-    if (e.name === "AbortError") throw new Error("Przekroczono czas oczekiwania");
-    if (e instanceof TypeError) throw new Error("Brak połączenia z internetem");
+    if (e.name === "AbortError") { const x = new Error("Serwer nie odpowiada (przekroczono czas)"); x.timeout = true; throw x; }
+    if (e instanceof TypeError) throw new Error("Brak połączenia z serwerem");
     throw e;
   } finally { clearTimeout(t); }
+}
+// Jedno ponowienie przy przekroczeniu czasu lub błędzie 5xx (Open Library bywa wolne).
+async function fetchJsonRetry(url, opts){
+  try { return await fetchJson(url, opts); }
+  catch(e) {
+    if (!(e.timeout || (e.status >= 500))) throw e;
+    await new Promise(r=>setTimeout(r, 600));
+    return fetchJson(url, opts);
+  }
 }
 
 function cleanIsbn(s){ return String(s||"").replace(/[^0-9Xx]/g, "").toUpperCase(); }
@@ -55,11 +64,24 @@ function gbNormalize(v){
     cover: gbCover(i.imageLinks, false), coverLarge: gbCover(i.imageLinks, true),
   };
 }
+// Google Books bez klucza ma wspólny, zwykle wyczerpany limit (błąd 429/403).
+// Wtedy pomijamy Google do końca sesji i podpowiadamy dodanie darmowego klucza.
+let gbBlocked = false;
+function gbQuotaError(){ const e = new Error("Google Books: wyczerpany limit bez klucza – dodaj darmowy klucz w Ustawieniach"); e.quota = true; return e; }
 async function gbSearch(q, opts){
+  if (gbBlocked && !db.settings.gb_key) throw gbQuotaError();
   const key = db.settings.gb_key ? `&key=${encodeURIComponent(db.settings.gb_key)}` : "";
   const extra = (opts && opts.lang) ? `&langRestrict=${opts.lang}` : "";
-  const d = await fetchJson(`${GB_API}?q=${encodeURIComponent(q)}&maxResults=20&printType=books${extra}${key}`);
-  return (d.items || []).map(gbNormalize).filter(h=>h.title);
+  try {
+    const d = await fetchJson(`${GB_API}?q=${encodeURIComponent(q)}&maxResults=20&printType=books${extra}${key}`, {timeout: 9000});
+    return (d.items || []).map(gbNormalize).filter(h=>h.title);
+  } catch(e) {
+    if (e.status === 429 || e.status === 403) {
+      if (!db.settings.gb_key) { gbBlocked = true; throw gbQuotaError(); }
+      const x = new Error(e.status === 429 ? "Google Books: limit zapytań klucza wyczerpany" : "Google Books: klucz odrzucony (sprawdź, czy Books API jest włączone)"); x.quota = true; throw x;
+    }
+    throw e;
+  }
 }
 async function gbDetails(id){
   const key = db.settings.gb_key ? `?key=${encodeURIComponent(db.settings.gb_key)}` : "";
@@ -83,7 +105,7 @@ function olNormalize(d){
 }
 async function olSearch(q, isIsbn){
   const param = isIsbn ? `isbn=${encodeURIComponent(cleanIsbn(q))}` : `q=${encodeURIComponent(q)}`;
-  const d = await fetchJson(`${OL_API}/search.json?${param}&limit=20&lang=pl&fields=${OL_FIELDS}`);
+  const d = await fetchJsonRetry(`${OL_API}/search.json?${param}&limit=20&lang=pl&fields=${OL_FIELDS}`, {timeout: 20000});
   return (d.docs || []).map(olNormalize).filter(h=>h.title);
 }
 async function olWorkDescription(key){
@@ -100,35 +122,48 @@ function hitKey(h){
   const norm = s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"");
   return norm(h.title) + "|" + norm((h.authors||[])[0]).slice(0,12);
 }
-// Szuka w wybranych źródłach (Ustawienia → Wyszukiwanie), łączy wyniki
-// i usuwa duplikaty (uzupełniając brakujące okładki/strony z drugiego źródła).
-async function searchBooks(q){
+// Szuka w wybranych źródłach (Ustawienia → Wyszukiwanie) równolegle.
+// onUpdate({list, pending, errors}) jest wołane po odpowiedzi każdego źródła,
+// więc wyniki pokazują się od razu, bez czekania na wolniejszy serwis.
+// Duplikaty są łączone (brakujące okładki/strony uzupełniane z drugiego źródła).
+async function searchBooks(q, onUpdate){
   const query = String(q||"").trim();
   if (!query) return [];
   const isIsbn = looksLikeIsbn(query);
   const src = db.settings.source || "both";
-  const jobs = [];
-  if (src !== "openlibrary") jobs.push(gbSearch(isIsbn ? `isbn:${cleanIsbn(query)}` : query).catch(e=>({err:e})));
-  if (src !== "google") jobs.push(olSearch(query, isIsbn).catch(e=>({err:e})));
-  const res = await Promise.all(jobs);
-  const lists = res.filter(Array.isArray);
-  if (!lists.length) throw (res[0] && res[0].err) || new Error("Wyszukiwanie nie powiodło się");
-  const out = [], byKey = new Map();
-  const maxLen = Math.max(...lists.map(l=>l.length));
-  for (let i = 0; i < maxLen; i++) for (const l of lists) {
-    const h = l[i]; if (!h) continue;
-    const k = hitKey(h), prev = byKey.get(k);
-    if (prev) {
-      if (!prev.cover && h.cover) { prev.cover = h.cover; prev.coverLarge = h.coverLarge; }
-      if (!prev.pages && h.pages) prev.pages = h.pages;
-      if (!prev.ol_key && h.ol_key) prev.ol_key = h.ol_key;
-      if (!prev.isbn && h.isbn) prev.isbn = h.isbn;
-      if (!prev.genres.length && h.genres.length) prev.genres = h.genres;
-      if (h.year && (!prev.year || h.year < prev.year) && h.src === "openlibrary") prev.first_year = h.year;
-      continue;
+  const sources = [];
+  if (src !== "openlibrary") sources.push({name:"Google Books", run: ()=>gbSearch(isIsbn ? `isbn:${cleanIsbn(query)}` : query)});
+  if (src !== "google") sources.push({name:"Open Library", run: ()=>olSearch(query, isIsbn)});
+  const lists = {}, errors = {};
+  const pending = new Set(sources.map(s=>s.name));
+  const merged = ()=>{
+    const ls = sources.map(s=>lists[s.name]).filter(Boolean);
+    const out = [], byKey = new Map();
+    const maxLen = ls.length ? Math.max(...ls.map(l=>l.length)) : 0;
+    for (let i = 0; i < maxLen; i++) for (const l of ls) {
+      const h0 = l[i]; if (!h0) continue;
+      const h = {...h0};
+      const k = hitKey(h), prev = byKey.get(k);
+      if (prev) {
+        if (!prev.cover && h.cover) { prev.cover = h.cover; prev.coverLarge = h.coverLarge; }
+        if (!prev.pages && h.pages) prev.pages = h.pages;
+        if (!prev.ol_key && h.ol_key) prev.ol_key = h.ol_key;
+        if (!prev.isbn && h.isbn) prev.isbn = h.isbn;
+        if (!prev.genres.length && h.genres.length) prev.genres = h.genres;
+        continue;
+      }
+      byKey.set(k, h); out.push(h);
     }
-    byKey.set(k, h); out.push(h);
-  }
+    return out;
+  };
+  await Promise.all(sources.map(async s=>{
+    try { lists[s.name] = await s.run(); }
+    catch(e) { errors[s.name] = e; }
+    pending.delete(s.name);
+    if (onUpdate) onUpdate({list: merged(), pending: [...pending], errors});
+  }));
+  const out = merged();
+  if (!out.length && Object.keys(errors).length === sources.length) throw Object.values(errors).find(e=>!e.quota) || Object.values(errors)[0];
   return out;
 }
 
@@ -154,12 +189,12 @@ async function findCovers(book){
   const isbn = cleanIsbn(book.isbn);
   const jobs = [];
   if (isbn) jobs.push(fetchJson(`${OL_API}/search.json?isbn=${isbn}&fields=cover_i`).then(d=>{ for (const x of d.docs||[]) if (x.cover_i) add(olCover(x.cover_i,"M"), olCover(x.cover_i,"L"), "ISBN · Open Library"); }).catch(()=>{}));
-  const gq = `intitle:${title}${author ? ` inauthor:${author}` : ""}`;
+  const gq = [title, author].filter(Boolean).join(" ");
   jobs.push(gbSearch(gq).then(list=>{ for (const h of list) add(h.cover, h.coverLarge, [h.publisher, h.year].filter(Boolean).join(" · ") || "Google Books"); }).catch(()=>{}));
   jobs.push((async ()=>{
     let key = book.ol_key;
     if (!key) {
-      const d = await fetchJson(`${OL_API}/search.json?title=${encodeURIComponent(title)}${author ? `&author=${encodeURIComponent(author)}` : ""}&limit=5&fields=key,cover_i`);
+      const d = await fetchJsonRetry(`${OL_API}/search.json?title=${encodeURIComponent(title)}${author ? `&author=${encodeURIComponent(author)}` : ""}&limit=5&fields=key,cover_i`);
       for (const x of d.docs||[]) if (x.cover_i) add(olCover(x.cover_i,"M"), olCover(x.cover_i,"L"), "Open Library");
       key = d.docs && d.docs[0] && d.docs[0].key;
     }

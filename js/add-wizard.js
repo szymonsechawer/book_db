@@ -77,22 +77,32 @@ function openAddWizard(opts){
     lastQuery = query;
     if (!query) { res.innerHTML = ""; return; }
     res.innerHTML = `<div class="aw-note">Szukam…</div>`;
-    let list = [];
-    try { list = await searchBooks(query); }
-    catch(err) { if (seq === searchSeq) res.innerHTML = `<div class="aw-note err">${escapeHtml(err.message || String(err))}</div>`; return; }
-    if (seq !== searchSeq) return;
-    if (!list.length) { res.innerHTML = `<div class="aw-note">Nic nie znaleziono. Spróbuj innej pisowni albo dodaj ręcznie.</div>`; return; }
-    res.innerHTML = "";
-    for (const r of list) {
-      const have = findSameBook(r);
-      res.appendChild(hitRow(r, async ()=>{
-        if (have) {
-          const ok = await showConfirm("Już masz tę książkę", `„${have.title}” jest już w bazie (${STATUS_LABELS[have.status]}). Dodać mimo to?`);
-          if (!ok) return;
-        }
-        hit = r; step = 3; render();
-      }, have));
-    }
+    const draw = ({list, pending, errors})=>{
+      if (seq !== searchSeq) return;
+      res.innerHTML = "";
+      const notes = [];
+      if (pending.length) notes.push(`Szukam jeszcze w: ${pending.join(", ")}…`);
+      for (const [name, e] of Object.entries(errors)) notes.push(e.quota ? e.message : `${name}: ${e.message}`);
+      if (!list.length && !pending.length) notes.push(Object.keys(errors).length ? "Nie udało się wyszukać. Spróbuj za chwilę albo dodaj ręcznie." : "Nic nie znaleziono. Spróbuj innej pisowni (np. bez polskich znaków) albo dodaj ręcznie.");
+      for (const r of list) {
+        const have = findSameBook(r);
+        res.appendChild(hitRow(r, async ()=>{
+          if (have) {
+            const ok = await showConfirm("Już masz tę książkę", `„${have.title}” jest już w bazie (${STATUS_LABELS[have.status]}). Dodać mimo to?`);
+            if (!ok) return;
+          }
+          hit = r; step = 3; render();
+        }, have));
+      }
+      if (notes.length) {
+        const n = document.createElement("div");
+        n.className = "aw-note" + (!list.length && !pending.length && Object.keys(errors).length ? " err" : "");
+        n.textContent = notes.join(" · ");
+        if (list.length) res.appendChild(n); else res.prepend(n);
+      }
+    };
+    try { await searchBooks(query, draw); }
+    catch(err) { /* komunikat już pokazany przez draw() */ }
   }
 
   function renderStep3(){

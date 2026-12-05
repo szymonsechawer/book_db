@@ -98,9 +98,9 @@
         <div class="set-lbl">Wyszukiwanie książek</div>
         <div class="set-grp">
           <label class="set-row"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></span><span class="set-n">Źródło danych</span><span class="set-v" id="set-source-val"></span><span class="set-chev">›</span><span class="set-overlay-sel"><select class="entry" id="set-source-select"><option value="both">Google Books + Open Library</option><option value="google">Tylko Google Books</option><option value="openlibrary">Tylko Open Library</option></select></span></label>
-          <button class="set-row" id="set-key-row" type="button"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></span><span class="set-n">Klucz Google Books (opcjonalny)</span><span class="set-v" id="set-key-val"></span><span class="set-chev">›</span></button>
+          <button class="set-row" id="set-key-row" type="button"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></span><span class="set-n">Klucz Google Books</span><span class="set-v" id="set-key-val"></span><span class="set-chev">›</span></button>
           <div class="set-sub" id="set-key-panel" hidden>
-            <input class="entry" id="set-gb-key" type="text" placeholder="Klucz API Google (nie jest wymagany)" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <input class="entry" id="set-gb-key" type="text" placeholder="Wklej klucz API Google (AIza…)" autocomplete="off" autocapitalize="off" spellcheck="false">
             <div class="set-btns">
               <button class="btn small" id="set-gb-save" type="button">Zapisz</button>
               <button class="btn small secondary" id="set-gb-test" type="button">Sprawdź wyszukiwanie</button>
@@ -111,7 +111,7 @@
           <button class="set-row" id="set-fill-covers" type="button"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6"/></svg></span><span class="set-n">Uzupełnij brakujące okładki</span><span class="set-chev">›</span></button>
         </div>
         <div class="tmdb-status set-status" id="set-fill-status"></div>
-        <div class="set-foot">Wyszukiwanie korzysta z darmowych serwisów Google Books i Open Library — nie trzeba zakładać konta. Klucz Google przydaje się tylko przy bardzo częstym wyszukiwaniu.</div>
+        <div class="set-foot">Open Library działa bez klucza. Google Books (najwięcej polskich wydań i okładek) bez klucza zwykle odrzuca zapytania, bo wspólny darmowy limit jest wyczerpany — dodaj własny, darmowy klucz: console.cloud.google.com → utwórz projekt → „Biblioteka interfejsów API” → włącz <b>Books API</b> → „Dane logowania” → „Utwórz dane logowania” → „Klucz interfejsu API”. Skopiuj go i wklej powyżej.</div>
 
         <div class="set-lbl">Dane</div>
         <div class="set-grp">
