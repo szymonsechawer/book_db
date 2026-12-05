@@ -5,7 +5,7 @@ Aplikacja PWA do prowadzenia własnej bazy przeczytanych i czytanych książek, 
 ## Co potrafi
 
 - **Listy:** Czytane · Przeczytane · Do przeczytania · Wstrzymane · Porzucone (przełączanie z menu albo przesunięciem palca).
-- **Dodawanie książek:** wyszukiwanie po tytule, autorze lub ISBN w **Google Books** i **Open Library** (bez klucza i bez konta). Na Androidzie (Chrome) można też zeskanować kod kreskowy z okładki.
+- **Dodawanie książek:** wyszukiwanie po tytule, autorze lub ISBN w **Open Library** (bez klucza) i **Google Books** (potrzebny darmowy klucz – instrukcja w Ustawieniach). Na Androidzie (Chrome) można też zeskanować kod kreskowy z okładki.
 - **Okładki:** pobierają się same, a w oknie „Okładka” wybierasz inne wydanie z obu serwisów, robisz zdjęcie albo wybierasz je z galerii (zdjęcie jest zmniejszane i zapisywane w bazie) albo wklejasz adres URL. W Ustawieniach jest też „Uzupełnij brakujące okładki” dla całej bazy.
 - **Postęp czytania:** dotknij paska postępu na liście → wpisz stronę (+5/+10/+20/+50, procent z czytnika). Aplikacja liczy tempo (str./dzień) i przewiduje datę skończenia. Po dojściu do ostatniej strony pyta o ocenę.
 - **Ocena 1–10** (co 0,5), daty rozpoczęcia i przeczytania, forma (papier, e-book, audiobook), seria i tom, tagi, gatunki, recenzja i notatki, ponowne czytanie.
