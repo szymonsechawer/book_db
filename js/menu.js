@@ -4,7 +4,7 @@
 // ============================================================
 (function(){
   const iconOf = (id)=>{ const img = document.querySelector(`#${id} img`); return img ? img.src : ""; };
-  const ICONS = {add:iconOf("btn-add"), view:iconOf("btn-view"), save:iconOf("btn-save"), open:iconOf("btn-open"), stats:iconOf("btn-stats"), settings:iconOf("btn-settings")};
+  const ICONS = {add:iconOf("btn-add"), save:iconOf("btn-save"), open:iconOf("btn-open"), stats:iconOf("btn-stats"), settings:iconOf("btn-settings")};
 
   const top = document.createElement("div");
   top.id = "menu-topbar";
@@ -44,7 +44,6 @@
     itemsEl.innerHTML = "";
     section("Lista");
     item({label:"Dodaj książkę", icon:ICONS.add, onClick:()=>clickBtn("btn-add")});
-    if (activeMain === "books") item({label:"Widok", icon:ICONS.view, onClick:()=>clickBtn("btn-view")});
     section("Książki");
     for (const st of STATUS_ORDER) {
       item({label: STATUS_LABELS[st], count: countFor(st), dot: STATUS_INFO[st].color, active: activeMain==="books" && activeStatus===st,

@@ -1,16 +1,15 @@
 // book_db - service worker: cache "app shell", żeby aplikacja otwierała się natychmiast i offline.
-// Okładki z adresów URL (inne domeny) zawsze idą do sieci.
-const CACHE_NAME = "book-db-shell-v2.0";
+const CACHE_NAME = "book-db-shell-v2.1";
 const SHELL_FILES = [
   "./", "./index.html", "./manifest.webmanifest",
   "./css/styles.css", "./css/themes.css", "./css/books.css",
-  "./js/config.js", "./js/utils.js", "./js/dialogs.js", "./js/storage.js", "./js/images.js",
-  "./js/tables.js", "./js/cover-picker.js", "./js/item-dialog.js", "./js/add-wizard.js", "./js/notes.js",
+  "./js/config.js", "./js/utils.js", "./js/dialogs.js", "./js/storage.js",
+  "./js/tables.js", "./js/item-dialog.js", "./js/add-wizard.js", "./js/notes.js",
   "./js/search.js", "./js/stats.js", "./js/themes.js", "./js/csv.js", "./js/settings.js", "./js/tabs.js",
   "./js/main.js", "./js/menu.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png",
   "./icons/dodaj.png", "./icons/zapisz.png", "./icons/otworz.png", "./icons/stats.png", "./icons/settings.png",
-  "./icons/sortuj.png", "./icons/notatki.png", "./icons/widok.svg", "./icons/filtr.svg"
+  "./icons/sortuj.png", "./icons/notatki.png", "./icons/filtr.svg"
 ];
 
 self.addEventListener("install", (event) => {
@@ -22,7 +21,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET") return;
-  if (url.origin !== self.location.origin) return;   // API i okładki — zawsze sieć
+  if (url.origin !== self.location.origin) return;
   event.respondWith(
     caches.match(event.request, {ignoreSearch: true}).then((cached) => {
       const net = fetch(event.request, {cache: "no-cache"}).then((r) => {

@@ -36,10 +36,7 @@ const CSV_ALIASES = {
   started: ["date started","data rozpoczęcia","rozpoczęto"],
   added: ["date added","data dodania"],
   shelf: ["exclusive shelf","półka","polka","status","lista"],
-  shelves: ["bookshelves","półki","polki","tagi","tags"],
-  review: ["my review","recenzja","opinia"],
   series: ["seria","cykl","series"],
-  format: ["binding","forma"],
 };
 function csvDate(v){
   const s = String(v||"").trim();
@@ -78,10 +75,8 @@ async function importCsvText(text){
     if (goodreads) rating *= 2;
     const b = migrateItems([{
       title, authors, isbn: get(r, "isbn").replace(/[="]/g, ""), rating, publisher: get(r, "publisher"),
-      pages: parseInt(get(r, "pages"), 10) || 0, published: get(r, "published"), review: get(r, "review"), series: get(r, "series"),
+      pages: parseInt(get(r, "pages"), 10) || 0, published: get(r, "published"), series: get(r, "series"),
       finished_date: csvDate(get(r, "finished")), started_date: csvDate(get(r, "started")),
-      tags: get(r, "shelves").split(/[,;]/).map(s=>s.trim()).filter(s=>s && !/^(read|to-read|currently-reading|przeczytane|chcę przeczytać|teraz czytam)$/i.test(s)),
-      format: /ebook|kindle/i.test(get(r, "format")) ? "ebook" : /audio/i.test(get(r, "format")) ? "audio" : "paper",
       addedAt: Date.parse(csvDate(get(r, "added"))) || Date.now(),
     }])[0];
     b.status = col.shelf != null ? csvStatus(get(r, "shelf")) : (b.finished_date ? STATUS_READ : STATUS_PLANNED);
@@ -92,7 +87,7 @@ async function importCsvText(text){
   }
   if (!fresh.length) { await showAlert("Import CSV", dup ? `Wszystkie ${dup} pozycje są już w bazie.` : "Nie znaleziono książek do zaimportowania."); return; }
   const counts = STATUS_ORDER.map(s=>[s, fresh.filter(b=>b.status===s).length]).filter(([,n])=>n).map(([s,n])=>`${STATUS_LABELS[s]}: ${n}`).join(", ");
-  const ok = await showConfirm("Import CSV", `Zaimportować ${fresh.length} ${pluralBooks(fresh.length)}?\n${counts}${dup ? `\n(pominięto ${dup} już istniejących)` : ""}\n\nOkładki dodasz potem w Edycji książki (zdjęcie lub zrzut ekranu).`);
+  const ok = await showConfirm("Import CSV", `Zaimportować ${fresh.length} ${pluralBooks(fresh.length)}?\n${counts}${dup ? `\n(pominięto ${dup} już istniejących)` : ""}`);
   if (!ok) return;
   db.items.push(...fresh);
   setDirty(true); renderAll();
@@ -101,9 +96,9 @@ async function importCsvText(text){
 
 function exportCsv(){
   const cols = [["Tytuł", i=>i.title], ["Podtytuł", i=>i.subtitle], ["Autor", i=>authorsText(i)], ["Lista", i=>STATUS_LABELS[i.status]],
-    ["Ocena", i=>formatRatingPl(i.rating)], ["Strony", i=>i.pages||""], ["Aktualna strona", i=>i.current_page||""], ["Forma", i=>FORMATS[i.format]],
+    ["Ocena", i=>formatRatingPl(i.rating)], ["Strony", i=>i.pages||""], ["Aktualna strona", i=>i.current_page||""],
     ["Rozpoczęto", i=>i.started_date], ["Przeczytano", i=>i.finished_date], ["Wydanie", i=>i.published], ["Wydawnictwo", i=>i.publisher],
-    ["ISBN", i=>i.isbn], ["Seria", i=>i.series], ["Tom", i=>i.series_no], ["Gatunki", i=>(i.genres||[]).join(", ")], ["Tagi", i=>(i.tags||[]).join(", ")], ["Recenzja", i=>i.review]];
+    ["ISBN", i=>i.isbn], ["Seria", i=>i.series], ["Tom", i=>i.series_no], ["Gatunki", i=>(i.genres||[]).join(", ")]];
   const esc = v=>{ const s = String(v ?? ""); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const lines = [cols.map(c=>c[0]).join(";")].concat(db.items.map(i=>cols.map(c=>esc(c[1](i))).join(";")));
   const blob = new Blob(["﻿" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"});

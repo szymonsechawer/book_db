@@ -98,7 +98,7 @@ function findNote(id){ return db.notes.find(n=>n.id===id) || null; }
 function normalizeSettings(s){
   const out = {...DEFAULT_SETTINGS, ...(s && typeof s === "object" ? s : {})};
   if (!out.goal || typeof out.goal !== "object") out.goal = {};
-  if (!["list","covers","grid"].includes(out.view)) out.view = "list";
+  delete out.view;
   delete out.gb_key; delete out.source;
   return out;
 }
