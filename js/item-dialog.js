@@ -326,12 +326,12 @@ function openItemDialog({item, preset}){
       <div class="modal-header">${isNew ? "Nowa książka" : "Edytuj książkę"}</div>
       <div class="modal-body bk-form">
         <div class="bk-form-top">
-          <button type="button" class="bk-ecover" id="ed-cover"></button>
+          <button type="button" class="bk-ecover bk-edit-only" id="ed-cover"></button>
           <div class="bk-form-tt">
             <input class="entry" id="ed-title" type="text" placeholder="Tytuł">
             <input class="entry" id="ed-subtitle" type="text" placeholder="Podtytuł (opcjonalnie)">
             <input class="entry" id="ed-authors" type="text" placeholder="Autor (kilku — po przecinku)">
-            <div class="bk-form-btns"><button type="button" class="btn small secondary" id="ed-cover-btn">Okładka…</button></div>
+            <div class="bk-form-btns bk-edit-only"><button type="button" class="btn small secondary" id="ed-cover-btn">Okładka…</button></div>
           </div>
         </div>
                 <div class="bk-grid">
@@ -341,7 +341,7 @@ function openItemDialog({item, preset}){
           <label id="ed-cur-wrap">Aktualna strona<input class="entry" id="ed-cur" type="number" inputmode="numeric" min="0"></label>
           <label>Rozpoczęto<input class="entry" id="ed-start" type="date"></label>
           <label id="ed-fin-wrap">Przeczytano<input class="entry" id="ed-fin" type="date"></label>
-          <label>Forma<select class="entry" id="ed-format">${Object.entries(FORMATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
+          <label class="bk-edit-only">Forma<select class="entry" id="ed-format">${Object.entries(FORMATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
           <label>Data / rok wydania<input class="entry" id="ed-published" type="text" placeholder="np. 2019"></label>
           <label>Wydawnictwo<input class="entry" id="ed-publisher" type="text"></label>
           <label>ISBN<input class="entry" id="ed-isbn" type="text" inputmode="numeric"></label>
@@ -351,10 +351,10 @@ function openItemDialog({item, preset}){
           <label>Czytana razy<input class="entry" id="ed-rereads" type="number" min="1"></label>
         </div>
         <label class="bk-full">Gatunki (po przecinku)<input class="entry" id="ed-genres" type="text"></label>
-        <label class="bk-full">Tagi (po przecinku)<input class="entry" id="ed-tags" type="text" list="ed-tag-list" placeholder="np. prezent, biblioteka, klub książki"></label>
+        <label class="bk-full bk-edit-only">Tagi (po przecinku)<input class="entry" id="ed-tags" type="text" list="ed-tag-list" placeholder="np. prezent, biblioteka, klub książki"></label>
         <datalist id="ed-tag-list">${[...new Set(db.items.flatMap(i=>i.tags||[]))].map(t=>`<option value="${escapeHtml(t)}">`).join("")}</datalist>
         <label class="bk-full">Opis<textarea class="entry bk-ta" id="ed-desc" rows="4"></textarea></label>
-        <label class="bk-full">Moja recenzja / notatki<textarea class="entry bk-ta" id="ed-review" rows="4"></textarea></label>
+        <label class="bk-full bk-edit-only">Moja recenzja / notatki<textarea class="entry bk-ta" id="ed-review" rows="4"></textarea></label>
         <div class="error-text" id="ed-err"></div>
       </div>
       <div class="modal-footer">
@@ -362,6 +362,8 @@ function openItemDialog({item, preset}){
         <button class="btn" id="ed-ok">${isNew ? "Dodaj" : "Zapisz"}</button>
       </div>`, {wide:true});
     overlay.classList.add("bk-edit");
+    // Przy dodawaniu nowej książki: bez okładki, formy, tagów i recenzji (można je uzupełnić później w Edycji).
+    if (isNew) overlay.classList.add("bk-adding");
     const $ = s=>overlay.querySelector(s);
     const set = (s, v)=>{ $(s).value = v ?? ""; };
     function fill(){

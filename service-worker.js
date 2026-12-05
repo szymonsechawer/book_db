@@ -1,6 +1,6 @@
 // book_db - service worker: cache "app shell", żeby aplikacja otwierała się natychmiast i offline.
 // Okładki z adresów URL (inne domeny) zawsze idą do sieci.
-const CACHE_NAME = "book-db-shell-v2.0";
+const CACHE_NAME = "book-db-shell-v2.2";
 const SHELL_FILES = [
   "./", "./index.html", "./manifest.webmanifest",
   "./css/styles.css", "./css/themes.css", "./css/books.css",
