@@ -1,0 +1,11 @@
+/* themes.css — motywy kolorystyczne (wybór w Ustawieniach → Wygląd) */
+html[data-theme="kino"]{--bg-dark:#0f1420;--bg-darker:#0a0e17;--bg-medium:#151c2c;--bg-entry:#1c2538;--accent:#d4a24c;--accent-hover:#e6b865;--accent-pressed:#a87d33;--text-light:#eef1f7;--text-muted:#8f9bb3;--border:#2a3550;}
+html[data-theme="kino"],html[data-theme="kino"] body{background:radial-gradient(120% 80% at 50% 0%,#1a2340 0%,#0a0e17 70%) #0a0e17;background-color:#0a0e17;}
+html[data-theme="kino"] .btn:not(.secondary):not(.danger):not(.danger-outline):not(.icon-btn),html[data-theme="kino"] .vd-act.primary,html[data-theme="kino"] .upcoming-switch .btn.active{color:#1a1205;}
+html[data-theme="jasny"]{--bg-dark:#f3f4f7;--bg-darker:#e8eaef;--bg-medium:#ffffff;--bg-entry:#ffffff;--accent:#2563eb;--accent-hover:#3b82f6;--accent-pressed:#1d4ed8;--text-light:#1b1f27;--text-muted:#6b7280;--border:#d9dce3;}
+html[data-theme="jasny"],html[data-theme="jasny"] body{background:#eef0f4;background-color:#eef0f4;}
+html[data-theme="jasny"] .icon-btn img,html[data-theme="jasny"] .menu-item img,html[data-theme="jasny"] button img{filter:none;opacity:.8;}
+html[data-theme="jasny"] .btn.secondary{background:#e8eaef;color:#1b1f27;}
+html[data-theme="jasny"] .btn.secondary:hover{background:#dde0e6;}
+html[data-theme="jasny"] .vd-genres span,html[data-theme="jasny"] .vd-status{background:#eef0f4;border:1px solid #d9dce3;}
+html[data-theme="jasny"] .overlay{background:rgba(30,35,50,.35) !important;}
