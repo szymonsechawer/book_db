@@ -92,7 +92,7 @@ async function importCsvText(text){
   }
   if (!fresh.length) { await showAlert("Import CSV", dup ? `Wszystkie ${dup} pozycje są już w bazie.` : "Nie znaleziono książek do zaimportowania."); return; }
   const counts = STATUS_ORDER.map(s=>[s, fresh.filter(b=>b.status===s).length]).filter(([,n])=>n).map(([s,n])=>`${STATUS_LABELS[s]}: ${n}`).join(", ");
-  const ok = await showConfirm("Import CSV", `Zaimportować ${fresh.length} ${pluralBooks(fresh.length)}?\n${counts}${dup ? `\n(pominięto ${dup} już istniejących)` : ""}\n\nOkładki możesz potem pobrać: Ustawienia → Uzupełnij brakujące okładki.`);
+  const ok = await showConfirm("Import CSV", `Zaimportować ${fresh.length} ${pluralBooks(fresh.length)}?\n${counts}${dup ? `\n(pominięto ${dup} już istniejących)` : ""}\n\nOkładki dodasz potem w Edycji książki (zdjęcie lub zrzut ekranu).`);
   if (!ok) return;
   db.items.push(...fresh);
   setDirty(true); renderAll();

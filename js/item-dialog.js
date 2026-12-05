@@ -331,11 +331,10 @@ function openItemDialog({item, preset}){
             <input class="entry" id="ed-title" type="text" placeholder="Tytuł">
             <input class="entry" id="ed-subtitle" type="text" placeholder="Podtytuł (opcjonalnie)">
             <input class="entry" id="ed-authors" type="text" placeholder="Autor (kilku — po przecinku)">
-            <div class="bk-form-btns"><button type="button" class="btn small secondary" id="ed-cover-btn">Okładka…</button><button type="button" class="btn small secondary" id="ed-fetch">Pobierz dane</button></div>
+            <div class="bk-form-btns"><button type="button" class="btn small secondary" id="ed-cover-btn">Okładka…</button></div>
           </div>
         </div>
-        <div class="tmdb-status" id="ed-status"></div>
-        <div class="bk-grid">
+                <div class="bk-grid">
           <label>Lista<select class="entry" id="ed-status-sel">${STATUS_ORDER.map(s=>`<option value="${s}">${escapeHtml(STATUS_LABELS[s])}</option>`).join("")}</select></label>
           <label>Ocena<select class="entry" id="ed-rating">${ratingOpts.join("")}</select></label>
           <label>Liczba stron<input class="entry" id="ed-pages" type="number" inputmode="numeric" min="0"></label>
@@ -394,24 +393,6 @@ function openItemDialog({item, preset}){
     };
     $("#ed-cover").addEventListener("click", pickCover);
     $("#ed-cover-btn").addEventListener("click", pickCover);
-    $("#ed-fetch").addEventListener("click", async ()=>{
-      const st = $("#ed-status");
-      const isbn = $("#ed-isbn").value.trim();
-      const q = isbn || [$("#ed-title").value, $("#ed-authors").value.split(",")[0]].filter(Boolean).join(" ");
-      if (!q.trim()) { st.textContent = "Wpisz tytuł albo ISBN."; st.classList.add("err"); return; }
-      st.classList.remove("err"); st.textContent = "Szukam…";
-      try {
-        const list = await searchBooks(q);
-        if (!list.length) { st.textContent = "Nic nie znaleziono."; return; }
-        const hit = await pickHit(list);
-        if (!hit) { st.textContent = ""; return; }
-        const d = await bookDetails(hit);
-        readForm();
-        mergeHitInto(b, d, true);
-        fill();
-        st.textContent = "Uzupełniono puste pola.";
-      } catch(e) { st.textContent = e.message; st.classList.add("err"); }
-    });
     function readForm(){
       b.title = $("#ed-title").value.trim(); b.subtitle = $("#ed-subtitle").value.trim();
       b.authors = $("#ed-authors").value.split(",").map(s=>s.trim()).filter(Boolean);
@@ -434,6 +415,10 @@ function openItemDialog({item, preset}){
       const prevPage = item ? Number(item.current_page)||0 : 0;
       readForm();
       if (!b.title) { $("#ed-err").textContent = "Podaj tytuł."; $("#ed-title").focus(); return; }
+      if (isNew && !overlay.dataset.dupOk) {
+        const same = findSameBook(b);
+        if (same) { overlay.dataset.dupOk = "1"; $("#ed-err").textContent = `„${same.title}” jest już w bazie (${STATUS_LABELS[same.status]}). Kliknij „Dodaj” jeszcze raz, żeby dodać mimo to.`; return; }
+      }
       if (b.pages && b.current_page > b.pages) { $("#ed-err").textContent = "Aktualna strona jest większa niż liczba stron."; return; }
       const newStatus = $("#ed-status-sel").value;
       if (b.current_page !== prevPage && newStatus !== STATUS_READ) logPages(b, b.current_page - prevPage);
@@ -448,36 +433,4 @@ function openItemDialog({item, preset}){
       finish(b);
     });
   });
-}
-
-// Wybór jednego wyniku wyszukiwania (Edycja → Pobierz dane).
-function pickHit(list){
-  return new Promise(resolve=>{
-    const overlay = openOverlay(`<div class="modal-header">Wybierz wydanie</div><div class="modal-body"><div class="aw-res" id="ph-res"></div></div><div class="modal-footer"><button class="btn secondary" id="ph-cancel">Anuluj</button></div>`);
-    const res = overlay.querySelector("#ph-res");
-    for (const h of list) res.appendChild(hitRow(h, ()=>{ closeOverlay(overlay); resolve(h); }));
-    overlay.querySelector("#ph-cancel").addEventListener("click", ()=>{ closeOverlay(overlay); resolve(null); });
-  });
-}
-
-// Uzupełnia pola książki danymi z wyszukiwarki (onlyEmpty = nie nadpisuj).
-function mergeHitInto(b, h, onlyEmpty){
-  const put = (k, v)=>{ if (v == null || v === "" || (Array.isArray(v) && !v.length)) return; if (onlyEmpty && b[k] && !(Array.isArray(b[k]) && !b[k].length)) return; b[k] = v; };
-  put("title", h.title); put("subtitle", h.subtitle); put("authors", h.authors);
-  put("pages", h.pages); put("published", h.published || h.year); put("publisher", h.publisher);
-  put("isbn", h.isbn); put("language", h.language); put("genres", h.genres); put("description", h.description);
-  put("cover", h.coverLarge || h.cover); put("gb_id", h.gb_id); put("ol_key", h.ol_key);
-}
-
-function hitRow(h, onPick, have){
-  const row = document.createElement("button");
-  row.type = "button"; row.className = "aw-r";
-  row.innerHTML = `${h.cover ? `<img src="${escapeHtml(h.cover)}" alt="" loading="lazy">` : `<span class="aw-ph"></span>`}<span class="aw-rt"><b></b><small class="bk-hit-a"></small><small></small></span>${have ? `<span class="aw-have gs-st gs-${escapeHtml(have.status)}">${escapeHtml(STATUS_SHORT[have.status]||"")}</span>` : ""}`;
-  const img = row.querySelector("img");
-  if (img) img.addEventListener("error", ()=>{ const s = document.createElement("span"); s.className = "aw-ph"; img.replaceWith(s); });
-  row.querySelector("b").textContent = h.title + (h.subtitle ? `. ${h.subtitle}` : "");
-  row.querySelector(".bk-hit-a").textContent = (h.authors||[]).join(", ");
-  row.querySelectorAll("small")[1].textContent = [h.year, h.publisher, h.pages ? `${h.pages} str.` : "", h.language && h.language !== "pl" ? langName(h.language) : ""].filter(Boolean).join(" · ");
-  row.addEventListener("click", onPick);
-  return row;
 }

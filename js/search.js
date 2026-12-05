@@ -26,8 +26,8 @@ function renderGlobalSearch(){
     .sort((a,b)=>STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || compareKeys(a.title, b.title));
   document.getElementById("gs-head").textContent = `Wyniki (${items.length})`;
   if (!items.length) {
-    body.innerHTML = `<tr class="empty-row"><td colspan="2">Nic nie znaleziono w Twojej bazie.<br><button type="button" class="btn small" id="gs-web" style="margin-top:10px">Szukaj „${escapeHtml(searchQuery.trim())}” w internecie</button></td></tr>`;
-    body.querySelector("#gs-web").addEventListener("click", ()=>openAddWizard({query: searchQuery.trim()}));
+    body.innerHTML = `<tr class="empty-row"><td colspan="2">Nic nie znaleziono w Twojej bazie.<br><button type="button" class="btn small" id="gs-web" style="margin-top:10px">Dodaj „${escapeHtml(searchQuery.trim())}”</button></td></tr>`;
+    body.querySelector("#gs-web").addEventListener("click", ()=>openAddWizard({title: searchQuery.trim()}));
     return;
   }
   for (const it of items) {

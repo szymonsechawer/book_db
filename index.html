@@ -95,24 +95,6 @@
           <button class="set-row" id="set-goal-row" type="button"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></span><span class="set-n">Cel na <span id="set-goal-year"></span></span><span class="set-v" id="set-goal-val">—</span><span class="set-chev">›</span></button>
         </div>
 
-        <div class="set-lbl">Wyszukiwanie książek</div>
-        <div class="set-grp">
-          <label class="set-row"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></span><span class="set-n">Źródło danych</span><span class="set-v" id="set-source-val"></span><span class="set-chev">›</span><span class="set-overlay-sel"><select class="entry" id="set-source-select"><option value="both">Google Books + Open Library</option><option value="google">Tylko Google Books</option><option value="openlibrary">Tylko Open Library</option></select></span></label>
-          <button class="set-row" id="set-key-row" type="button"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></span><span class="set-n">Klucz Google Books</span><span class="set-v" id="set-key-val"></span><span class="set-chev">›</span></button>
-          <div class="set-sub" id="set-key-panel" hidden>
-            <input class="entry" id="set-gb-key" type="text" placeholder="Wklej klucz API Google (AIza…)" autocomplete="off" autocapitalize="off" spellcheck="false">
-            <div class="set-btns">
-              <button class="btn small" id="set-gb-save" type="button">Zapisz</button>
-              <button class="btn small secondary" id="set-gb-test" type="button">Sprawdź wyszukiwanie</button>
-              <button class="btn small secondary" id="set-gb-clear" type="button">Wyczyść</button>
-            </div>
-            <div class="tmdb-status" id="set-gb-status"></div>
-          </div>
-          <button class="set-row" id="set-fill-covers" type="button"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6"/></svg></span><span class="set-n">Uzupełnij brakujące okładki</span><span class="set-chev">›</span></button>
-        </div>
-        <div class="tmdb-status set-status" id="set-fill-status"></div>
-        <div class="set-foot">Open Library działa bez klucza. Google Books (najwięcej polskich wydań i okładek) bez klucza zwykle odrzuca zapytania, bo wspólny darmowy limit jest wyczerpany — dodaj własny, darmowy klucz: console.cloud.google.com → utwórz projekt → „Biblioteka interfejsów API” → włącz <b>Books API</b> → „Dane logowania” → „Utwórz dane logowania” → „Klucz interfejsu API”. Skopiuj go i wklej powyżej.</div>
-
         <div class="set-lbl">Dane</div>
         <div class="set-grp">
           <button class="set-row" id="set-mem-row" type="button"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span class="set-n">Pamięć<span class="set-bar"><i id="set-mem-bar"></i></span></span><span class="set-v" id="set-mem-val">—</span><span class="set-chev">›</span></button>
@@ -158,7 +140,7 @@
 <script src="js/utils.js"></script>
 <script src="js/dialogs.js"></script>
 <script src="js/storage.js"></script>
-<script src="js/books-api.js"></script>
+<script src="js/images.js"></script>
 <script src="js/tables.js"></script>
 <script src="js/cover-picker.js"></script>
 <script src="js/item-dialog.js"></script>
@@ -175,7 +157,7 @@
 
 <script>
   // Service Worker: aplikacja otwiera się natychmiast i działa offline
-  // (poza samym wyszukiwaniem książek i okładek w internecie).
+  // (całkowicie offline).
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => { navigator.serviceWorker.register("service-worker.js").catch(() => {}); });
   }

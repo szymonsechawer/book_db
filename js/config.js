@@ -4,7 +4,7 @@
 
 const APP_VERSION = "1.0";
 // Wersja aplikacji pokazywana w menu (taka sama jak w service-worker.js).
-const APP_BUILD = "1.4";
+const APP_BUILD = "2.0";
 const DEFAULT_DB_FILENAME = "book_db.json";
 const STORAGE_KEY = "book_db_data";
 const STORAGE_NAME_KEY = "book_db_filename";
@@ -41,10 +41,7 @@ const FORMATS = {paper:"Papierowa", ebook:"E-book", audio:"Audiobook"};
 
 const COL_LABELS = {title:"Tytuł", progress:"Postęp", rating:"Ocena", pages:"Strony", del:""};
 
-// Opcjonalny wbudowany klucz Google Books (puste = tylko klucz z Ustawień).
-const BUILTIN_GB_KEY = "";
-
-const DEFAULT_SETTINGS = {view:"list", goal:{}, gb_key:"", source:"both"};
+const DEFAULT_SETTINGS = {view:"list", goal:{}};
 let db = {version: APP_VERSION, items: [], settings: {...DEFAULT_SETTINGS}, notes: []};
 
 let currentDbName = DEFAULT_DB_FILENAME;

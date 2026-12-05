@@ -5,8 +5,8 @@ Aplikacja PWA do prowadzenia własnej bazy przeczytanych i czytanych książek, 
 ## Co potrafi
 
 - **Listy:** Czytane · Przeczytane · Do przeczytania · Wstrzymane · Porzucone (przełączanie z menu albo przesunięciem palca).
-- **Dodawanie książek:** wyszukiwanie po tytule, autorze lub ISBN w **Open Library** (bez klucza) i **Google Books** (potrzebny darmowy klucz – instrukcja w Ustawieniach). Na Androidzie (Chrome) można też zeskanować kod kreskowy z okładki.
-- **Okładki:** pobierają się same, a w oknie „Okładka” wybierasz inne wydanie z obu serwisów, robisz zdjęcie albo wybierasz je z galerii (zdjęcie jest zmniejszane i zapisywane w bazie) albo wklejasz adres URL. W Ustawieniach jest też „Uzupełnij brakujące okładki” dla całej bazy.
+- **Dodawanie książek ręcznie:** wybierasz listę i wpisujesz tytuł, autora, liczbę stron i inne dane. Aplikacja nie łączy się z żadnymi serwisami i działa w pełni offline.
+- **Okładki:** zdjęcie książki albo zrzut ekranu ze sklepu, który przycinasz palcem do samej okładki (jest też przycisk „Wykryj okładkę”). Można też wkleić adres obrazka. Okładka jest zmniejszana i zapisywana w bazie.
 - **Postęp czytania:** dotknij paska postępu na liście → wpisz stronę (+5/+10/+20/+50, procent z czytnika). Aplikacja liczy tempo (str./dzień) i przewiduje datę skończenia. Po dojściu do ostatniej strony pyta o ocenę.
 - **Ocena 1–10** (co 0,5), daty rozpoczęcia i przeczytania, forma (papier, e-book, audiobook), seria i tom, tagi, gatunki, recenzja i notatki, ponowne czytanie.
 - **Statystyki:** przeczytane książki i strony, wyzwanie czytelnicze na rok (cel i informacja, czy jesteś przed planem, czy za nim), strony w tym tygodniu, książki z ostatnich 12 miesięcy, podsumowanie wybranego roku z „półką” okładek i najwyżej ocenionymi, autorzy, gatunki, wydawnictwa, dekady.
@@ -27,11 +27,11 @@ js/
   utils.js              funkcje pomocnicze
   dialogs.js            okna modalne (z tv_db)
   storage.js            zapis/odczyt bazy (IndexedDB + plik JSON)
-  books-api.js          Google Books + Open Library: wyszukiwanie, szczegóły, okładki
+  images.js             okładki ze zdjęć: przycinanie i zmniejszanie
   tables.js             listy, sortowanie, filtr, widoki
-  cover-picker.js       okno wyboru okładki
+  cover-picker.js       okno okładki (zdjęcie / URL / usuń)
   item-dialog.js        okno informacji, edycja, aktualna strona, ocena
-  add-wizard.js         kreator dodawania + skaner kodów
+  add-wizard.js         dodawanie: wybór listy → formularz
   notes.js              notatki (z tv_db)
   search.js             szukanie we własnej bazie
   stats.js              statystyki

@@ -99,7 +99,7 @@ function normalizeSettings(s){
   const out = {...DEFAULT_SETTINGS, ...(s && typeof s === "object" ? s : {})};
   if (!out.goal || typeof out.goal !== "object") out.goal = {};
   if (!["list","covers","grid"].includes(out.view)) out.view = "list";
-  if (!["both","google","openlibrary"].includes(out.source)) out.source = "both";
+  delete out.gb_key; delete out.source;
   return out;
 }
 
@@ -127,3 +127,7 @@ function showToast(text){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(()=>el.classList.remove("on"), 2200);
 }
+
+const LANG_NAMES = {pl:"polski", pol:"polski", en:"angielski", eng:"angielski", de:"niemiecki", fr:"francuski", es:"hiszpański",
+  it:"włoski", ru:"rosyjski", uk:"ukraiński", cs:"czeski", ja:"japoński", sv:"szwedzki", nl:"niderlandzki", pt:"portugalski"};
+function langName(code){ return LANG_NAMES[String(code||"").toLowerCase()] || String(code||""); }
