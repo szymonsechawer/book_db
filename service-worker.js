@@ -1,6 +1,6 @@
 // book_db - service worker: cache "app shell", żeby aplikacja otwierała się natychmiast i offline.
 // Zapytania do Google Books / Open Library zawsze idą do sieci (nie są cache'owane).
-const CACHE_NAME = "book-db-shell-v1.1";
+const CACHE_NAME = "book-db-shell-v1.2";
 const SHELL_FILES = [
   "./", "./index.html", "./manifest.webmanifest",
   "./css/styles.css", "./css/themes.css", "./css/books.css",

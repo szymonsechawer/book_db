@@ -4,7 +4,7 @@
 
 const APP_VERSION = "1.0";
 // Wersja aplikacji pokazywana w menu (taka sama jak w service-worker.js).
-const APP_BUILD = "1.1";
+const APP_BUILD = "1.2";
 const DEFAULT_DB_FILENAME = "book_db.json";
 const STORAGE_KEY = "book_db_data";
 const STORAGE_NAME_KEY = "book_db_filename";
