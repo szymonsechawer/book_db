@@ -18,7 +18,11 @@ async function fetchJson(url, {timeout=15000}={}){
   const t = setTimeout(()=>ctl.abort(), timeout);
   try {
     const r = await fetch(url, {signal: ctl.signal});
-    if (!r.ok) { const e = new Error(`Błąd serwera (${r.status})`); e.status = r.status; throw e; }
+    if (!r.ok) {
+      let msg = "";
+      try { const j = await r.json(); msg = (j && j.error && (j.error.message || j.error)) || ""; } catch(_) {}
+      const e = new Error(`Błąd serwera (${r.status})${msg ? ": " + String(msg).slice(0, 200) : ""}`); e.status = r.status; e.detail = String(msg || ""); throw e;
+    }
     return await r.json();
   } catch(e) {
     if (e.name === "AbortError") { const x = new Error("Serwer nie odpowiada (przekroczono czas)"); x.timeout = true; throw x; }
@@ -67,24 +71,34 @@ function gbNormalize(v){
 // Google Books bez klucza ma wspólny, zwykle wyczerpany limit (błąd 429/403).
 // Wtedy pomijamy Google do końca sesji i podpowiadamy dodanie darmowego klucza.
 let gbBlocked = false;
+function gbKey(){ return (db.settings && db.settings.gb_key) || BUILTIN_GB_KEY || ""; }
 function gbQuotaError(){ const e = new Error("Google Books: wyczerpany limit bez klucza – dodaj darmowy klucz w Ustawieniach"); e.quota = true; return e; }
 async function gbSearch(q, opts){
-  if (gbBlocked && !db.settings.gb_key) throw gbQuotaError();
-  const key = db.settings.gb_key ? `&key=${encodeURIComponent(db.settings.gb_key)}` : "";
+  if (gbBlocked && !gbKey()) throw gbQuotaError();
+  const key = gbKey() ? `&key=${encodeURIComponent(gbKey())}` : "";
   const extra = (opts && opts.lang) ? `&langRestrict=${opts.lang}` : "";
   try {
     const d = await fetchJson(`${GB_API}?q=${encodeURIComponent(q)}&maxResults=20&printType=books${extra}${key}`, {timeout: 9000});
     return (d.items || []).map(gbNormalize).filter(h=>h.title);
   } catch(e) {
     if (e.status === 429 || e.status === 403) {
-      if (!db.settings.gb_key) { gbBlocked = true; throw gbQuotaError(); }
-      const x = new Error(e.status === 429 ? "Google Books: limit zapytań klucza wyczerpany" : "Google Books: klucz odrzucony (sprawdź, czy Books API jest włączone)"); x.quota = true; throw x;
+      if (!gbKey()) { gbBlocked = true; throw gbQuotaError(); }
+      const x = new Error(e.status === 429 ? "Google Books: limit zapytań klucza wyczerpany" : `Google Books: klucz odrzucony – ${gbKeyHint(e.detail)}`); x.quota = true; x.detail = e.detail; throw x;
     }
+    if (e.status === 400 && /key/i.test(e.detail||"")) { const x = new Error("Google Books: nieprawidłowy klucz API"); x.quota = true; x.detail = e.detail; throw x; }
     throw e;
   }
 }
+// Tłumaczy typowe komunikaty Google na wskazówki po polsku.
+function gbKeyHint(detail){
+  const d = String(detail||"");
+  if (/has not been used|is disabled|SERVICE_DISABLED|not been enabled/i.test(d)) return "w projekcie Google Cloud nie jest włączone Books API (Biblioteka → Books API → Włącz; po włączeniu odczekaj kilka minut)";
+  if (/referer|referrer/i.test(d)) return "ograniczenie „Strony internetowe” nie obejmuje tego adresu (dodaj https://szymonsechawer.github.io/*)";
+  if (/blocked|API_KEY_SERVICE_BLOCKED/i.test(d)) return "ograniczenia klucza nie obejmują Books API";
+  return d || "sprawdź klucz w Google Cloud";
+}
 async function gbDetails(id){
-  const key = db.settings.gb_key ? `?key=${encodeURIComponent(db.settings.gb_key)}` : "";
+  const key = gbKey() ? `?key=${encodeURIComponent(gbKey())}` : "";
   return gbNormalize(await fetchJson(`${GB_API}/${encodeURIComponent(id)}${key}`));
 }
 

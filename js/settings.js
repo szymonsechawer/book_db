@@ -22,7 +22,7 @@ function renderSettingsSummary(){
   ss.value = db.settings.source || "both";
   document.getElementById("set-source-val").textContent = ({both:"Oba", google:"Google", openlibrary:"Open Library"})[ss.value];
   const kv = document.getElementById("set-key-val");
-  kv.textContent = db.settings.gb_key ? "● Zapisany" : "Brak"; kv.classList.toggle("ok", !!db.settings.gb_key);
+  kv.textContent = db.settings.gb_key ? "● Własny" : (BUILTIN_GB_KEY ? "● Wbudowany" : "Brak"); kv.classList.toggle("ok", !!gbKey());
   const y = new Date().getFullYear();
   document.getElementById("set-goal-year").textContent = y;
   const g = Number((db.settings.goal||{})[y]) || 0;
@@ -137,13 +137,14 @@ function initSettingsTab(){
   toggleSetPanel("set-mem-row", "set-mem-panel");
   const keyIn = document.getElementById("set-gb-key");
   keyIn.value = db.settings.gb_key || "";
-  document.getElementById("set-gb-save").addEventListener("click", ()=>{ db.settings.gb_key = keyIn.value.trim(); setDirty(true); renderSettingsSummary(); setStatusEl("set-gb-status", db.settings.gb_key ? "Klucz zapisany." : "Klucz wyczyszczony."); });
-  document.getElementById("set-gb-clear").addEventListener("click", ()=>{ keyIn.value = ""; db.settings.gb_key = ""; setDirty(true); renderSettingsSummary(); setStatusEl("set-gb-status", "Klucz wyczyszczony."); });
+  document.getElementById("set-gb-save").addEventListener("click", ()=>{ db.settings.gb_key = keyIn.value.trim(); setDirty(true); renderSettingsSummary(); gbBlocked = false; setStatusEl("set-gb-status", db.settings.gb_key ? "Klucz zapisany." : "Klucz wyczyszczony."); });
+  document.getElementById("set-gb-clear").addEventListener("click", ()=>{ keyIn.value = ""; db.settings.gb_key = ""; setDirty(true); renderSettingsSummary(); gbBlocked = false; setStatusEl("set-gb-status", "Klucz wyczyszczony."); });
   document.getElementById("set-gb-test").addEventListener("click", async ()=>{
     db.settings.gb_key = keyIn.value.trim();
     setStatusEl("set-gb-status", "Sprawdzam…");
     const out = [];
-    try { const r = await gbSearch("Wiedźmin Sapkowski"); out.push(`Google Books: OK (${r.length} wyników)`); } catch(e) { out.push(`Google Books: ${e.message}`); }
+    gbBlocked = false;
+    try { const r = await gbSearch("Hobbit czyli tam i z powrotem"); out.push(`Google Books: OK (${r.length} wyników)`); } catch(e) { out.push(`Google Books: ${e.message}`); }
     try { const r = await olSearch("Wiedźmin Sapkowski"); out.push(`Open Library: OK (${r.length} wyników)`); } catch(e) { out.push(`Open Library: ${e.message}`); }
     setStatusEl("set-gb-status", out.join(" · "), out.some(s=>!s.includes("OK")));
   });
