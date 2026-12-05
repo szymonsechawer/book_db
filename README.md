@@ -1,14 +1,15 @@
 # book_db
 
-Aplikacja PWA do prowadzenia własnej bazy przeczytanych i czytanych książek, zrobiona na wzór **tv_db**: ten sam wygląd (menu hamburger, karty na liście, okno informacji z przewijanymi stronami, kreator dodawania, statystyki w kafelkach, motywy), ta sama zasada działania — wszystko w przeglądarce, bez backendu i bez `npm install`.
+Aplikacja PWA do prowadzenia własnej bazy przeczytanych i czytanych książek, zrobiona na wzór **tv_db**: ten sam wygląd (menu hamburger, karty z okładkami, okno informacji z przewijanymi stronami, kreator dodawania, statystyki w kafelkach, motywy), ta sama zasada działania — wszystko w przeglądarce, bez backendu i bez `npm install`.
 
 ## Co potrafi
 
 - **Listy:** Czytane · Przeczytane · Do przeczytania · Wstrzymane · Porzucone (przełączanie z menu albo przesunięciem palca).
 - **Dodawanie książek ręcznie:** wybierasz listę i wpisujesz tytuł, autora, liczbę stron i inne dane. Aplikacja nie łączy się z żadnymi serwisami i działa w pełni offline.
+- **Okładki:** zdjęcie książki albo zrzut ekranu ze sklepu, który przycinasz palcem do samej okładki (jest też przycisk „Wykryj okładkę”). Można też wkleić adres obrazka. Okładka jest zmniejszana i zapisywana w bazie.
 - **Postęp czytania:** dotknij paska postępu na liście → wpisz stronę (+5/+10/+20/+50, procent z czytnika). Aplikacja liczy tempo (str./dzień) i przewiduje datę skończenia. Po dojściu do ostatniej strony pyta o ocenę.
-- **Ocena 1–10** (co 0,5), daty rozpoczęcia i przeczytania, seria i tom, gatunki, opis, ponowne czytanie.
-- **Statystyki:** przeczytane książki i strony, wyzwanie czytelnicze na rok (cel i informacja, czy jesteś przed planem, czy za nim), strony w tym tygodniu, książki z ostatnich 12 miesięcy, podsumowanie wybranego roku z listą przeczytanych i najwyżej ocenionymi, autorzy, gatunki, wydawnictwa, dekady.
+- **Ocena 1–10** (co 0,5), daty rozpoczęcia i przeczytania, forma (papier, e-book, audiobook), seria i tom, tagi, gatunki, recenzja i notatki, ponowne czytanie.
+- **Statystyki:** przeczytane książki i strony, wyzwanie czytelnicze na rok (cel i informacja, czy jesteś przed planem, czy za nim), strony w tym tygodniu, książki z ostatnich 12 miesięcy, podsumowanie wybranego roku z „półką” okładek i najwyżej ocenionymi, autorzy, gatunki, wydawnictwa, dekady.
 - **Notatki** (tak jak w tv_db): cytaty, listy życzeń itp.
 - **Dane:** IndexedDB w przeglądarce plus zapis i odczyt pliku `book_db.json`, eksport do CSV (Excel), import CSV z Goodreads lub Lubimy Czytać (rozpoznaje kolumny po polskich i angielskich nazwach).
 - Motywy: Domyślny, Ciemny, Jasny, **Papier**. Działa offline (service worker), można ją dodać do ekranu głównego.
@@ -20,13 +21,15 @@ index.html              punkt wejścia — tylko znaczniki HTML
 css/
   styles.css            style 1:1 z tv_db
   themes.css            motywy z tv_db
-  books.css             dodatki dla książek (formularz, statystyki, motyw Papier…)
+  books.css             dodatki dla książek (formularz, okładki, motyw Papier…)
 js/
   config.js             stałe i globalny stan
   utils.js              funkcje pomocnicze
   dialogs.js            okna modalne (z tv_db)
   storage.js            zapis/odczyt bazy (IndexedDB + plik JSON)
-  tables.js             listy, sortowanie, filtr
+  images.js             okładki ze zdjęć: przycinanie i zmniejszanie
+  tables.js             listy, sortowanie, filtr, widoki
+  cover-picker.js       okno okładki (zdjęcie / URL / usuń)
   item-dialog.js        okno informacji, edycja, aktualna strona, ocena
   add-wizard.js         dodawanie: wybór listy → formularz
   notes.js              notatki (z tv_db)

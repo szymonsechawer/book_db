@@ -128,15 +128,12 @@ function renderStatsYear(){
       ${tile("Najdłuższa", longest ? `${fmtNum(longest.pages)} <span class="bk-unit">str.</span>` : "—", longest ? [escapeHtml(longest.title)] : [])}
     </div>
     ${section(`Przeczytane w ${statsYear} r. (miesiące)`, barChart(months, true))}
-    ${best.length ? section("Najwyżej ocenione", `<div class="bk-best">${best.map(i=>`<button type="button" class="bk-best-i" data-id="${escapeHtml(i.id)}"><span><b>${escapeHtml(i.title)}</b><small>${escapeHtml(authorsText(i))}</small></span><em>★ ${escapeHtml(formatRatingPl(i.rating))}</em></button>`).join("")}</div>`) : ""}
-    ${books.length ? section(`Przeczytane w ${statsYear} r. (${books.length})`, `<div class="bk-best" id="st-shelf"></div>`) : `<div class="muted" style="padding:10px 4px">Brak przeczytanych książek w ${statsYear} r.</div>`}`;
+    ${best.length ? section("Najwyżej ocenione", `<div class="bk-best">${best.map(i=>`<button type="button" class="bk-best-i" data-id="${escapeHtml(i.id)}">${i.cover ? `<img src="${escapeHtml(i.cover)}" alt="">` : `<span class="aw-ph"></span>`}<span><b>${escapeHtml(i.title)}</b><small>${escapeHtml(authorsText(i))}</small></span><em>★ ${escapeHtml(formatRatingPl(i.rating))}</em></button>`).join("")}</div>`) : ""}
+    ${books.length ? section(`Półka ${statsYear}`, `<div class="poster-grid bk-shelf" id="st-shelf"></div>`) : `<div class="muted" style="padding:10px 4px">Brak przeczytanych książek w ${statsYear} r.</div>`}`;
   el.querySelectorAll("[data-y]").forEach(b=>b.addEventListener("click", ()=>{ statsYear = +b.dataset.y; renderStatsYear(); }));
   el.querySelectorAll(".bk-best-i").forEach(b=>b.addEventListener("click", ()=>openViewDialog(b.dataset.id)));
   const shelf = el.querySelector("#st-shelf");
-  if (shelf) {
-    shelf.innerHTML = evs.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(e=>`<button type="button" class="bk-best-i" data-id="${escapeHtml(e.item.id)}"><span><b>${escapeHtml(e.item.title)}</b><small>${escapeHtml(authorsText(e.item))}${e.date ? " · " + escapeHtml(shortDate(e.date)) : ""}</small></span>${normalizeRating(e.item.rating) ? `<em>★ ${escapeHtml(formatRatingPl(e.item.rating))}</em>` : ""}</button>`).join("");
-    shelf.querySelectorAll(".bk-best-i").forEach(b=>b.addEventListener("click", ()=>openViewDialog(b.dataset.id)));
-  }
+  if (shelf) renderPosterGrid(shelf, evs.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(e=>e.item), STATUS_READ);
 }
 
 function renderStatsMore(){
@@ -148,6 +145,8 @@ function renderStatsMore(){
   const genres = countValues(read, i=>i.genres||[]);
   const publishers = countValues(read, i=>[i.publisher]);
   const langs = countValues(read, i=>[langName(i.language)]);
+  const formats = countValues(read, i=>[FORMATS[i.format]]);
+  const tags = countValues(all, i=>i.tags||[]);
   const decades = countValues(read, i=>{ const y = parseInt(String(i.published).slice(0,4), 10); return y ? [`${Math.floor(y/10)*10}s`] : []; }).sort((a,b)=>b[0].localeCompare(a[0]));
   // Ulubieni autorzy: średnia ocena (min. 2 oceny)
   const favMap = new Map();
@@ -158,8 +157,10 @@ function renderStatsMore(){
     ${fav.length ? section("Najwyżej oceniani autorzy (min. 2 książki)", `<div class="genre-stats-list">${fav.map(([a,avg,n])=>`<div class="genre-stat-row"><div class="genre-stat-name">${escapeHtml(a)}</div><div class="genre-bar-track"><div class="genre-bar-fill" style="width:${avg*10}%"></div></div><div class="genre-stat-pct">${avg.toFixed(1).replace(".",",")}</div></div>`).join("")}</div>`) : ""}
     ${section("Gatunki", shareList(genres))}
     ${section("Wydawnictwa", shareList(publishers, 0, 8))}
+    ${section("Forma", shareList(formats))}
     ${section("Język", shareList(langs, 0, 6))}
     ${decades.length ? section("Dekada wydania", shareList(decades, 0, 12)) : ""}
+    ${tags.length ? section("Tagi (wszystkie listy)", shareList(tags, 0, 12)) : ""}
     ${section("Autorzy w całej bazie", `<div class="muted">${authorsAll.length} różnych autorów · ${all.length} ${pluralBooks(all.length)}</div>`)}`;
 }
 

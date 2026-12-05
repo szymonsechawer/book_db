@@ -20,14 +20,15 @@ function migrateItems(items){
     it.pages = Math.max(0, parseInt(it.pages, 10) || 0);
     it.current_page = Math.max(0, parseInt(it.current_page, 10) || 0);
     if (it.pages && it.current_page > it.pages) it.current_page = it.pages;
+    if (!(it.format in FORMATS)) it.format = "paper";
     it.started_date = isoOrNull(it.started_date);
     it.finished_date = isoOrNull(it.finished_date);
-    for (const k of ["published","publisher","isbn","language","description","series"]) {
+    for (const k of ["published","publisher","isbn","language","description","cover","review","series","gb_id","ol_key"]) {
       it[k] = (it[k] == null) ? "" : String(it[k]);
     }
     it.series_no = String(it.series_no || "");
     it.genres = strList(it.genres);
-    delete it.cover; delete it.format; delete it.review; delete it.tags; delete it.gb_id; delete it.ol_key;
+    it.tags = strList(it.tags);
     it.rereads = Math.max(0, parseInt(it.rereads, 10) || 0);
     if (typeof it.addedAt !== "number") it.addedAt = fallback++;
     it.log = Array.isArray(it.log) ? it.log.filter(e=>e && isoOrNull(e.d) && Number(e.p)).map(e=>({d:e.d, p:Math.round(Number(e.p))})) : [];

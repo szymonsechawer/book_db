@@ -27,7 +27,7 @@
 <div id="app">
   <div id="search-bar">
     <div id="search-input-wrap">
-      <input id="search-input" class="entry" type="text" placeholder="Szukaj: tytuł, autor, seria" style="flex:1;" autocomplete="off">
+      <input id="search-input" class="entry" type="text" placeholder="Szukaj: tytuł, autor lub #tag" style="flex:1;" autocomplete="off">
       <button type="button" id="search-clear-btn" aria-label="Wyczyść" style="display:none;">&times;</button>
     </div>
   </div>
@@ -87,6 +87,7 @@
         <div class="set-lbl">Wygląd</div>
         <div class="set-grp">
           <label class="set-row"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></span><span class="set-n">Motyw</span><span class="set-v" id="set-theme-val"></span><span class="set-chev">›</span><span id="theme-picker" class="set-overlay-sel"></span></label>
+          <label class="set-row"><span class="set-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="set-n">Widok list</span><span class="set-v" id="set-view-val"></span><span class="set-chev">›</span><span class="set-overlay-sel"><select class="entry" id="set-view-select"><option value="list">Lista z okładkami</option><option value="covers">Lista bez okładek</option><option value="grid">Same okładki</option></select></span></label>
         </div>
 
         <div class="set-lbl">Wyzwanie czytelnicze</div>
@@ -117,6 +118,7 @@
   <div id="button-bar-sort-row" style="display:none;">
     <button class="btn icon-btn" id="btn-sort" title="Sortuj" aria-label="Sortuj"><img src="icons/sortuj.png" alt="Sortuj"><span class="btn-label">Sortuj</span></button>
     <button class="btn icon-btn" id="btn-filter" title="Filtruj" aria-label="Filtruj"><img src="icons/filtr.svg" alt="Filtruj"><span class="btn-label">Filtruj</span></button>
+    <button class="btn icon-btn" id="btn-view" title="Widok" aria-label="Widok"><img src="icons/widok.svg" alt="Widok"><span class="btn-label">Widok</span></button>
   </div>
   <div id="button-bar">
     <div id="button-bar-actions" class="mode-icons">
@@ -138,7 +140,9 @@
 <script src="js/utils.js"></script>
 <script src="js/dialogs.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/images.js"></script>
 <script src="js/tables.js"></script>
+<script src="js/cover-picker.js"></script>
 <script src="js/item-dialog.js"></script>
 <script src="js/add-wizard.js"></script>
 <script src="js/notes.js"></script>

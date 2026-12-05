@@ -15,6 +15,9 @@ function setStatusEl(id, msg, isErr){
 function renderSettingsSummary(){
   const sel = document.getElementById("theme-select"), tv = document.getElementById("set-theme-val");
   if (sel && tv) tv.textContent = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : "";
+  const vs = document.getElementById("set-view-select");
+  vs.value = db.settings.view || "list";
+  document.getElementById("set-view-val").textContent = vs.options[vs.selectedIndex].textContent;
   const y = new Date().getFullYear();
   document.getElementById("set-goal-year").textContent = y;
   const g = Number((db.settings.goal||{})[y]) || 0;
@@ -93,6 +96,7 @@ function openAppUpdateDialog(){
 function initSettingsTab(){
   renderThemePicker();
   document.getElementById("theme-select").addEventListener("change", renderSettingsSummary);
+  document.getElementById("set-view-select").addEventListener("change", (e)=>{ db.settings.view = e.target.value; setDirty(true); renderAll(); });
   document.getElementById("set-goal-row").addEventListener("click", ()=>setGoalDialog(new Date().getFullYear()));
   toggleSetPanel("set-mem-row", "set-mem-panel");
   document.getElementById("set-export-csv").addEventListener("click", exportCsv);

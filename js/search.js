@@ -1,5 +1,5 @@
 // ============================================================
-// search.js — wyszukiwanie we własnej bazie (tytuł, autor, seria, ISBN)
+// search.js — wyszukiwanie we własnej bazie (tytuł, autor, seria, #tag)
 // ============================================================
 
 function foldPl(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l"); }
@@ -7,7 +7,12 @@ function foldPl(s){ return String(s||"").toLowerCase().normalize("NFD").replace(
 function matchesSearch(i, q){
   const query = foldPl(q).trim();
   if (!query) return true;
-  const hay = foldPl([i.title, i.subtitle, authorsText(i), i.series, i.isbn, i.publisher].join(" "));
+  if (query.startsWith("#")) {
+    const tokens = query.replace(/#/g, " ").split(/[,\s]+/).filter(Boolean);
+    const hay = foldPl((i.tags||[]).join(" "));
+    return tokens.every(t=>hay.includes(t));
+  }
+  const hay = foldPl([i.title, i.subtitle, authorsText(i), i.series, i.isbn, i.publisher, (i.tags||[]).join(" ")].join(" "));
   return query.split(/[,\s]+/).filter(Boolean).every(t=>hay.includes(t));
 }
 
@@ -29,7 +34,7 @@ function renderGlobalSearch(){
     const tr = document.createElement("tr");
     tr.innerHTML = `<td class="col-title"><div class="title-row-wrap"></div></td>
       <td class="col-gs"><span class="gs-st gs-${escapeHtml(it.status)}">${escapeHtml(STATUS_SHORT[it.status]||"")}</span></td>`;
-    tr.querySelector(".title-row-wrap").replaceWith(titleCell(it));
+    tr.querySelector(".title-row-wrap").replaceWith(titleCell(it, db.settings.view === "covers" ? "covers" : "list"));
     tr.addEventListener("click", ()=>openViewDialog(it.id));
     body.appendChild(tr);
   }

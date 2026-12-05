@@ -47,13 +47,14 @@ function openViewDialog(id){
   else if (st === STATUS_PAUSED || st === STATUS_ABANDONED) acts = `<button type="button" class="vd-act" data-act="page">Aktualna strona</button><button type="button" class="vd-act primary" data-act="resume">▶ Wróć do czytania</button>`;
   else if (st === STATUS_READ) acts = `<button type="button" class="vd-act" data-act="rate">${normalizeRating(item.rating) ? "Zmień ocenę" : "Oceń"}</button><button type="button" class="vd-act" data-act="reread">↻ Czytam ponownie</button>`;
 
-  const meta = [String(item.published||"").slice(0,4), pages ? `${pages} str.` : ""].filter(Boolean);
+  const meta = [String(item.published||"").slice(0,4), pages ? `${pages} str.` : "", item.format !== "paper" ? FORMATS[item.format] : ""].filter(Boolean);
   const info = [
     vlRow("Autor", escapeHtml(authorsText(item))),
     vlRow("Seria", escapeHtml(item.series ? item.series + (item.series_no ? ` (tom ${item.series_no})` : "") : "")),
     vlRow("Wydawnictwo", escapeHtml(item.publisher)),
     vlRow("Wydanie", escapeHtml(item.published ? formatDateDMY(item.published) : "")),
     vlRow("Strony", pages ? String(pages) : ""),
+    vlRow("Forma", escapeHtml(FORMATS[item.format] || "")),
     vlRow("Język", escapeHtml(langName(item.language))),
     vlRow("ISBN", escapeHtml(item.isbn)),
   ].join("");
@@ -64,14 +65,17 @@ function openViewDialog(id){
     vlRow("Przeczytano", escapeHtml(item.finished_date ? formatDateLong(item.finished_date) : "")),
     vlRow("Czytana razy", item.rereads ? String(item.rereads + 1) : ""),
     vlRow("Na liście od", item.addedAt > 1e12 ? escapeHtml(shortDate(isoOf(new Date(item.addedAt)))) : ""),
+    vlRow("Tagi", (item.tags||[]).map(t=>`<span class="view-tag">${escapeHtml(t)}</span>`).join("")),
   ].join("");
 
   const overlay = openOverlay(`
     <div class="modal-body has-tabs">
       <div class="tab-scroll vd-paged"><div class="vd-pages">
         <div class="vd-page vd-page-hero"><div class="vd-hero">
-          <div class="vd-top bk-top">
+          <div class="vd-top${item.cover ? " has-bg" : ""}">
+            ${item.cover ? `<div class="vd-bg" style="background-image:url('${escapeHtml(item.cover)}')"></div>` : ""}
             <div class="vd-top-in">
+              <div class="vd-poster bk-cover-btn" title="Dotknij, aby powiększyć">${item.cover ? `<img src="${escapeHtml(item.cover)}" alt="Okładka">` : `<span>${escapeHtml(item.title)}</span>`}</div>
               <div class="vd-info">
                 <div class="vd-title"></div>
                 ${item.subtitle ? `<div class="vd-orig"></div>` : ""}
@@ -92,9 +96,13 @@ function openViewDialog(id){
             ${item.description ? `<div class="vl-gh">Opis</div><div class="vl-grp"><div class="vl-desc"></div></div>` : ""}
           </div>
         </div>
+        <div class="vd-page vd-page-rest"><div class="vd-page-title">Moja recenzja</div>
+          <div class="vd-list"><div class="vl-grp"><div class="vl-desc bk-review${item.review ? "" : " muted"}"></div></div>
+          <div style="margin-top:10px"><button type="button" class="btn small secondary" id="bk-edit-review">${item.review ? "Edytuj recenzję" : "Napisz recenzję"}</button></div></div>
+        </div>
       </div></div>
     </div>
-    <div class="modal-footer"><div class="vd-page-dots"><button type="button" class="on" aria-label="Strona 1"></button><button type="button" aria-label="Strona 2"></button></div>
+    <div class="modal-footer"><div class="vd-page-dots"><button type="button" class="on" aria-label="Strona 1"></button><button type="button" aria-label="Strona 2"></button><button type="button" aria-label="Strona 3"></button></div>
       <button class="btn secondary" id="close-view-btn">Zamknij</button>
       <button class="btn" id="edit-from-view-btn">Edytuj</button>
       <button class="btn danger" id="delete-from-view-btn">Usuń</button>
@@ -103,7 +111,8 @@ function openViewDialog(id){
   overlay.querySelector(".vd-title").textContent = item.title || "(bez tytułu)";
   const orig = overlay.querySelector(".vd-orig"); if (orig) orig.textContent = item.subtitle;
   overlay.querySelector(".bk-authors").textContent = authorsText(item);
-  const desc = overlay.querySelector(".vl-desc"); if (desc) desc.textContent = item.description;
+  const desc = overlay.querySelector(".vl-desc:not(.bk-review)"); if (desc) desc.textContent = item.description;
+  overlay.querySelector(".bk-review").textContent = item.review || "Nie napisano jeszcze recenzji ani notatek do tej książki.";
 
   const pagesEl = overlay.querySelector(".vd-pages");
   const dots = overlay.querySelectorAll(".vd-page-dots button");
@@ -127,6 +136,18 @@ function openViewDialog(id){
   overlay.querySelector("#close-view-btn").addEventListener("click", close);
   overlay.querySelector("#edit-from-view-btn").addEventListener("click", async ()=>{ close(); await openEditDialog(id); if (findItem(id)) openViewDialog(id); });
   overlay.querySelector("#delete-from-view-btn").addEventListener("click", async ()=>{ if (await deleteItem(id)) close(); });
+  const posterEl = overlay.querySelector(".bk-cover-btn");
+  posterEl.addEventListener("click", async ()=>{
+    if (item.cover) { openPosterLightbox(item.cover); return; }
+    const c = await openCoverPicker(item);
+    if (c) { item.cover = c; setDirty(true); renderAll(); reopen(); }
+  });
+  overlay.querySelector("#bk-edit-review").addEventListener("click", async ()=>{
+    const v = await askLongText("Recenzja / notatki", item.review || "");
+    if (v === null) return;
+    item.review = v; setDirty(true); reopen();
+    setTimeout(()=>{ const p = document.querySelector(".bk-view .vd-pages"); if (p) p.scrollTo({left: 2 * p.clientWidth}); }, 30);
+  });
   overlay.querySelectorAll(".vd-act").forEach(b=>b.addEventListener("click", async ()=>{
     const act = b.dataset.act;
     if (act === "page") { if (await updateCurrentPage(id)) reopen(); return; }
@@ -261,6 +282,20 @@ function updateCurrentPage(id){
   });
 }
 
+function askLongText(title, initial){
+  return new Promise(resolve=>{
+    const overlay = openOverlay(`
+      <div class="modal-header">${escapeHtml(title)}</div>
+      <div class="modal-body"><textarea class="entry bk-ta" id="lt-input" rows="10" placeholder="Twoje wrażenia, ulubione cytaty…"></textarea></div>
+      <div class="modal-footer"><button class="btn secondary" id="lt-cancel">Anuluj</button><button class="btn" id="lt-ok">Zapisz</button></div>`, {wide:true});
+    const ta = overlay.querySelector("#lt-input");
+    ta.value = initial || ""; setTimeout(()=>ta.focus(), 50);
+    function finish(v){ closeOverlay(overlay); resolve(v); }
+    overlay.querySelector("#lt-cancel").addEventListener("click", ()=>finish(null));
+    overlay.querySelector("#lt-ok").addEventListener("click", ()=>finish(ta.value.trim()));
+  });
+}
+
 async function deleteItem(id){
   const item = findItem(id);
   if (!item) return false;
@@ -291,10 +326,12 @@ function openItemDialog({item, preset}){
       <div class="modal-header">${isNew ? "Nowa książka" : "Edytuj książkę"}</div>
       <div class="modal-body bk-form">
         <div class="bk-form-top">
+          <button type="button" class="bk-ecover" id="ed-cover"></button>
           <div class="bk-form-tt">
             <input class="entry" id="ed-title" type="text" placeholder="Tytuł">
             <input class="entry" id="ed-subtitle" type="text" placeholder="Podtytuł (opcjonalnie)">
             <input class="entry" id="ed-authors" type="text" placeholder="Autor (kilku — po przecinku)">
+            <div class="bk-form-btns"><button type="button" class="btn small secondary" id="ed-cover-btn">Okładka…</button></div>
           </div>
         </div>
                 <div class="bk-grid">
@@ -304,6 +341,7 @@ function openItemDialog({item, preset}){
           <label id="ed-cur-wrap">Aktualna strona<input class="entry" id="ed-cur" type="number" inputmode="numeric" min="0"></label>
           <label>Rozpoczęto<input class="entry" id="ed-start" type="date"></label>
           <label id="ed-fin-wrap">Przeczytano<input class="entry" id="ed-fin" type="date"></label>
+          <label>Forma<select class="entry" id="ed-format">${Object.entries(FORMATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
           <label>Data / rok wydania<input class="entry" id="ed-published" type="text" placeholder="np. 2019"></label>
           <label>Wydawnictwo<input class="entry" id="ed-publisher" type="text"></label>
           <label>ISBN<input class="entry" id="ed-isbn" type="text" inputmode="numeric"></label>
@@ -313,7 +351,10 @@ function openItemDialog({item, preset}){
           <label>Czytana razy<input class="entry" id="ed-rereads" type="number" min="1"></label>
         </div>
         <label class="bk-full">Gatunki (po przecinku)<input class="entry" id="ed-genres" type="text"></label>
+        <label class="bk-full">Tagi (po przecinku)<input class="entry" id="ed-tags" type="text" list="ed-tag-list" placeholder="np. prezent, biblioteka, klub książki"></label>
+        <datalist id="ed-tag-list">${[...new Set(db.items.flatMap(i=>i.tags||[]))].map(t=>`<option value="${escapeHtml(t)}">`).join("")}</datalist>
         <label class="bk-full">Opis<textarea class="entry bk-ta" id="ed-desc" rows="4"></textarea></label>
+        <label class="bk-full">Moja recenzja / notatki<textarea class="entry bk-ta" id="ed-review" rows="4"></textarea></label>
         <div class="error-text" id="ed-err"></div>
       </div>
       <div class="modal-footer">
@@ -327,10 +368,14 @@ function openItemDialog({item, preset}){
       set("#ed-title", b.title); set("#ed-subtitle", b.subtitle); set("#ed-authors", (b.authors||[]).join(", "));
       set("#ed-status-sel", b.status); set("#ed-rating", String(normalizeRating(b.rating) ? Math.round(normalizeRating(b.rating)*2)/2 : 0));
       set("#ed-pages", b.pages || ""); set("#ed-cur", b.current_page || ""); set("#ed-start", b.started_date); set("#ed-fin", b.finished_date);
-      set("#ed-published", b.published); set("#ed-publisher", b.publisher); set("#ed-isbn", b.isbn);
+      set("#ed-format", b.format); set("#ed-published", b.published); set("#ed-publisher", b.publisher); set("#ed-isbn", b.isbn);
       set("#ed-series", b.series); set("#ed-series-no", b.series_no); set("#ed-lang", b.language); set("#ed-rereads", (b.rereads||0) + 1);
-      set("#ed-genres", (b.genres||[]).join(", ")); set("#ed-desc", b.description);
-      syncVis();
+      set("#ed-genres", (b.genres||[]).join(", ")); set("#ed-tags", (b.tags||[]).join(", ")); set("#ed-desc", b.description); set("#ed-review", b.review);
+      paintCover(); syncVis();
+    }
+    function paintCover(){
+      const c = $("#ed-cover");
+      c.innerHTML = b.cover ? `<img src="${escapeHtml(b.cover)}" alt="">` : `<span>+ okładka</span>`;
     }
     function syncVis(){
       const s = $("#ed-status-sel").value;
@@ -341,6 +386,13 @@ function openItemDialog({item, preset}){
     }
     fill();
     $("#ed-status-sel").addEventListener("change", syncVis);
+    const pickCover = async ()=>{
+      b.title = $("#ed-title").value.trim() || b.title; b.authors = $("#ed-authors").value.split(",").map(s=>s.trim()).filter(Boolean); b.isbn = $("#ed-isbn").value.trim();
+      const c = await openCoverPicker(b);
+      if (c !== null) { b.cover = c; paintCover(); }
+    };
+    $("#ed-cover").addEventListener("click", pickCover);
+    $("#ed-cover-btn").addEventListener("click", pickCover);
     function readForm(){
       b.title = $("#ed-title").value.trim(); b.subtitle = $("#ed-subtitle").value.trim();
       b.authors = $("#ed-authors").value.split(",").map(s=>s.trim()).filter(Boolean);
@@ -348,11 +400,12 @@ function openItemDialog({item, preset}){
       b.pages = parseInt($("#ed-pages").value, 10) || 0;
       b.current_page = parseInt($("#ed-cur").value, 10) || 0;
       b.started_date = $("#ed-start").value; b.finished_date = $("#ed-fin").value;
-      b.published = $("#ed-published").value.trim(); b.publisher = $("#ed-publisher").value.trim();
+      b.format = $("#ed-format").value; b.published = $("#ed-published").value.trim(); b.publisher = $("#ed-publisher").value.trim();
       b.isbn = $("#ed-isbn").value.trim(); b.series = $("#ed-series").value.trim(); b.series_no = $("#ed-series-no").value.trim();
       b.language = $("#ed-lang").value.trim(); b.rereads = Math.max(0, (parseInt($("#ed-rereads").value, 10) || 1) - 1);
       b.genres = $("#ed-genres").value.split(",").map(s=>s.trim()).filter(Boolean);
-      b.description = $("#ed-desc").value.trim();
+      b.tags = $("#ed-tags").value.split(",").map(s=>s.trim()).filter(Boolean);
+      b.description = $("#ed-desc").value.trim(); b.review = $("#ed-review").value.trim();
     }
     function finish(v){ closeOverlay(overlay); document.removeEventListener("keydown", onKey); resolve(v); }
     function onKey(e){ if (isTopOverlay(overlay) && e.key==="Escape") finish(null); }
